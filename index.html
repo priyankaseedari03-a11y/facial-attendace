@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aarohan Fellowship Attendance</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Aarohan Fellowship Attendance</h1>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section>
+        <h2>Camera check-in</h2>
+        <video id="camera" autoplay muted playsinline></video>
+        <div class="actions">
+          <button id="start" type="button">Start camera</button>
+          <button id="check-in" type="button" disabled>Capture &amp; mark present</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Enroll a student</h2>
+        <p>Get the student’s permission and have them face the camera.</p>
+        <form id="enroll">
+          <label for="name">Student name</label>
+          <input id="name" required maxlength="100">
+
+          <label for="fellowship-id">Fellowship ID</label>
+          <input id="fellowship-id" required maxlength="50" spellcheck="false">
+
+          <button id="save" disabled>Capture &amp; enroll</button>
+        </form>
+      </section>
+    </div>
+
+    <p id="status" class="status" role="status">Start the camera when you’re ready.</p>
+
+    <section>
+      <h2>Attendance register</h2>
+      <label for="date">Attendance date</label>
+      <input id="date" type="date">
+      <p id="count"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Student</th>
+              <th scope="col">Fellowship ID</th>
+              <th scope="col">Attendance</th>
+              <th scope="col">Check-in time</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const get = id => document.getElementById(id);
+    const camera = get('camera');
+    const dateInput = get('date');
+    const status = get('status');
+    const storageKey = 'aarohan-attendance-v1';
+    const zone = 'Asia/Kolkata';
+    const weights = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+
+    let stream = null;
+    let modelLoad = null;
+    let busy = false;
+
+    function dateKey(date = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-IN', {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(date);
+      const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return [fields.year, fields.month, fields.day].join('-');
+    }
+
+    function readData() {
+      return JSON.parse(localStorage.getItem(storageKey)) ?? {
+        students: [],
+        records: []
+      };
+    }
+
+    async function updateData(change) {
+      function commit() {
+        const data = readData();
+        const message = change(data);
+        localStorage.setItem(storageKey, JSON.stringify(data));
+        return message;
+      }
+
+      return navigator.locks
+        ? navigator.locks.request(storageKey, commit)
+        : commit();
+    }
+
+    function render() {
+      const { students, records } = readData();
+      const today = dateKey();
+      dateInput.max = today;
+      if (!dateInput.value) dateInput.value = today;
+
+      const selected = new Map(
+        records.filter(record => record.day === dateInput.value)
+          .map(record => [record.id, record.time])
+      );
+
+      get('count').textContent =
+        `${selected.size} of ${students.length} students checked in`;
+
+      const rows = get('rows');
+      rows.replaceChildren();
+
+      for (const student of students) {
+        const time = selected.get(student.id);
+        const row = rows.insertRow();
+        row.insertCell().textContent = student.name;
+        row.insertCell().textContent = student.id;
+        row.insertCell().textContent = time ? 'Present' : 'No check-in';
+        row.insertCell().textContent = time
+          ? new Date(time).toLocaleTimeString('en-IN', {
+              timeZone: zone, hour: 'numeric', minute: '2-digit'
+            })
+          : '—';
+      }
+
+      if (!students.length) {
+        const cell = rows.insertRow().insertCell();
+        cell.colSpan = 4;
+        cell.textContent = 'No students enrolled yet.';
+      }
+    }
+
+    function updateControls() {
+      get('start').disabled = busy;
+      get('start').textContent = stream ? 'Stop camera' : 'Start camera';
+      get('save').disabled = busy || !stream;
+      get('check-in').disabled = busy || !stream;
+    }
+
+    async function run(action) {
+      if (busy) return;
+      busy = true;
+      updateControls();
+
+      try {
+        status.textContent = await action();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        busy = false;
+        updateControls();
+      }
+    }
+
+    function stopCamera() {
+      stream?.getTracks().forEach(track => track.stop());
+      stream = null;
+      camera.srcObject = null;
+      updateControls();
+    }
+
+    get('start').addEventListener('click', () => run(async () => {
+      if (stream) {
+        stopCamera();
+        return 'Camera stopped.';
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Open this page on localhost or HTTPS to use the camera.');
+      }
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+        camera.srcObject = stream;
+        await camera.play();
+      } catch {
+        stopCamera();
+        throw new Error('Check your camera connection and browser permissions.');
+      }
+
+      stream.getVideoTracks()[0].addEventListener('ended', () => {
+        stopCamera();
+        status.textContent = 'Camera disconnected.';
+      });
+
+      return 'Camera ready. Keep one student in view.';
+    }));
+
+    async function captureFace() {
+      if (!stream || camera.readyState < 2) {
+        throw new Error('Wait for the camera preview and try again.');
+      }
+
+      if (!window.faceapi) {
+        throw new Error('The face recognition library could not load. Check your internet connection and reload.');
+      }
+
+      const frame = document.createElement('canvas');
+      frame.width = camera.videoWidth;
+      frame.height = camera.videoHeight;
+      frame.getContext('2d').drawImage(camera, 0, 0);
+
+      if (!modelLoad) {
+        status.textContent = 'Loading face recognition models…';
+        modelLoad = Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(weights),
+          faceapi.nets.faceLandmark68Net.loadFromUri(weights),
+          faceapi.nets.faceRecognitionNet.loadFromUri(weights)
+        ]).catch(() => {
+          modelLoad = null;
+          throw new Error('Could not load the face models. Check your internet connection and try again.');
+        });
+      }
+
+      await modelLoad;
+      status.textContent = 'Checking captured face…';
+
+      const faces = await faceapi
+        .detectAllFaces(frame, new faceapi.TinyFaceDetectorOptions({ inputSize: 416 }))
+        .withFaceLandmarks()
+        .withFaceDescriptors();
+
+      if (!faces.length) {
+        throw new Error('No face detected. Look at the camera in good light.');
+      }
+      if (faces.length > 1) {
+        throw new Error('Multiple faces detected. Capture one student at a time.');
+      }
+
+      return faces[0].descriptor;
+    }
+
+    get('enroll').addEventListener('submit', event => {
+      event.preventDefault();
+
+      run(async () => {
+        const name = get('name').value.trim();
+        const id = get('fellowship-id').value.trim();
+        if (!name || !id) {
+          throw new Error('Enter the student name and fellowship ID.');
+        }
+
+        const descriptor = Array.from(await captureFace());
+        const message = await updateData(({ students }) => {
+          if (students.some(student => student.id.toLowerCase() === id.toLowerCase())) {
+            throw new Error('This fellowship ID is already enrolled.');
+          }
+          if (students.some(student => faceapi.euclideanDistance(descriptor, student.descriptor) < 0.45)) {
+            throw new Error('This face resembles an enrolled student. Check the register first.');
+          }
+          students.push({ name, id, descriptor });
+          return `${name} enrolled.`;
+        });
+
+        event.target.reset();
+        render();
+        return message;
+      });
+    });
+
+    get('check-in').addEventListener('click', () => run(async () => {
+      if (!readData().students.length) {
+        throw new Error('Enroll a student before taking attendance.');
+      }
+
+      const now = new Date();
+      const day = dateKey(now);
+      const descriptor = await captureFace();
+
+      const message = await updateData(({ students, records }) => {
+        const matches = students.map(student => ({
+          student,
+          distance: faceapi.euclideanDistance(descriptor, student.descriptor)
+        })).sort((a, b) => a.distance - b.distance);
+
+        const [best, next] = matches;
+        if (!best || best.distance >= 0.48 || (next && next.distance - best.distance < 0.06)) {
+          throw new Error('No clear match. Adjust the lighting and try again.');
+        }
+
+        const { id, name } = best.student;
+        if (records.some(record => record.id === id && record.day === day)) {
+          return `${name} is already marked present today.`;
+        }
+
+        records.push({ id, day, time: now.toISOString() });
+        return `${name} (${id}) marked present.`;
+      });
+
+      dateInput.value = day;
+      render();
+      return message;
+    }));
+
+    dateInput.addEventListener('change', render);
+    window.addEventListener('storage', event => {
+      if (event.key === storageKey || event.key === null) render();
+    });
+    window.addEventListener('pagehide', stopCamera);
+
+    try {
+      render();
+    } catch {
+      status.textContent = 'Attendance storage is unavailable in this browser.';
+      get('start').disabled = true;
+    }
+  </script>
+</body>
+</html>
