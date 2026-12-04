@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Sign-in | Aarohan Fellowship</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body class="login-page">
+  <main class="card login-card">
+    <div class="login-brand">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      Aarohan Fellowship
+    </div>
+
+    <h1>Staff sign-in</h1>
+
+    <!-- SIGN_IN_MESSAGE -->
+    <p class="login-notice">Demo sign-in only: any username and password will work. This does not provide secure authentication.</p>
+
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input
+        id="username"
+        name="username"
+        type="text"
+        autocomplete="username"
+        maxlength="100"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        maxlength="200"
+        required
+      >
+
+      <label for="role">Role</label>
+      <select id="role" name="role" required>
+        <option value="">Select your role</option>
+        <option value="admin">Admin</option>
+        <option value="trainer">Trainer</option>
+      </select>
+
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+
+    <p id="login-error" class="login-error" role="alert" hidden></p>
+  </main>
+
+  <script>
+    const form = document.getElementById('login-form');
+    const error = document.getElementById('login-error');
+    const sessionKey = 'aarohan-demo-session';
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+
+      const username = form.elements.username.value.trim();
+      const password = form.elements.password.value;
+      const role = form.elements.role.value;
+      if (!username || !password || !['admin', 'trainer'].includes(role)) {
+        error.textContent = 'Enter a username, password, and role to continue.';
+        error.hidden = false;
+        return;
+      }
+
+      sessionStorage.setItem(sessionKey, JSON.stringify({ username, role }));
+      window.location.assign('index.html');
+    });
+  </script>
+</body>
+</html>

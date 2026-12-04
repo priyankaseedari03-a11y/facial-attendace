@@ -8,68 +8,202 @@
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Aarohan Fellowship Attendance</h1>
-  </header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="sidebar-brand" href="#dashboard">
+        <span class="sidebar-mark" aria-hidden="true">A</span>
+        <span>AAROHAN<small>Fellowship</small></span>
+      </a>
+      <p class="sidebar-label">MAIN MENU</p>
+      <nav class="sidebar-nav">
+        <a class="nav-link" href="#dashboard" data-view="dashboard" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">01</span>Dashboard
+        </a>
+        <a class="nav-link" href="#add-student" data-view="add-student">
+          <span class="nav-icon" aria-hidden="true">02</span>Add students
+        </a>
+        <a class="nav-link" href="#face-attendance" data-view="face-attendance">
+          <span class="nav-icon" aria-hidden="true">03</span>Face attendance
+        </a>
+        <a class="nav-link" href="#students" data-view="students">
+          <span class="nav-icon" aria-hidden="true">04</span>Students
+        </a>
+        <a class="nav-link" href="login.html" id="sign-out">
+          <span class="nav-icon" aria-hidden="true">05</span>Sign out
+        </a>
+      </nav>
+    </aside>
 
-  <main>
-    <div class="grid">
-      <section>
-        <h2>Camera check-in</h2>
-        <video id="camera" autoplay muted playsinline></video>
-        <div class="actions">
-          <button id="start" type="button">Start camera</button>
-          <button id="check-in" type="button" disabled>Capture &amp; mark present</button>
+    <div class="main-panel">
+      <header class="topbar">
+        <span>Attendance management</span>
+        <span class="topbar-label" id="account-label">Aarohan Fellowship</span>
+      </header>
+
+      <main>
+        <div class="page-view" id="dashboard">
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">STUDENT MANAGEMENT</p>
+              <h1>Attendance dashboard</h1>
+              <p class="page-description">Monitor student check-ins and manage your roster.</p>
+            </div>
+            <div class="date-control">
+              <label for="date">Attendance date</label>
+              <input id="date" type="date">
+            </div>
+          </div>
+
+          <div class="stats" aria-label="Attendance summary">
+            <article class="stat-card">
+              <span>Total students</span>
+              <strong id="total-count">0</strong>
+            </article>
+            <article class="stat-card">
+              <span>Present</span>
+              <strong id="present-count">0</strong>
+            </article>
+            <article class="stat-card">
+              <span>Absent</span>
+              <strong id="absent-count">0</strong>
+            </article>
+          </div>
         </div>
-      </section>
 
-      <section>
-        <h2>Enroll a student</h2>
-        <p>Get the student’s permission and have them face the camera.</p>
-        <form id="enroll">
-          <label for="name">Student name</label>
-          <input id="name" required maxlength="100">
+        <section class="page-view" id="add-student" hidden>
+          <div class="view-heading">
+            <p class="eyebrow">STUDENT MANAGEMENT</p>
+            <h1>Add student</h1>
+            <p>Enter the student’s basic details to add them to the roster.</p>
+          </div>
+          <form id="enroll">
+            <label for="name">Student name</label>
+            <input id="name" required maxlength="100">
 
-          <label for="fellowship-id">Fellowship ID</label>
-          <input id="fellowship-id" required maxlength="50" spellcheck="false">
+            <label for="fellowship-id">Fellowship ID</label>
+            <input id="fellowship-id" required maxlength="50" spellcheck="false">
 
-          <button id="save" disabled>Capture &amp; enroll</button>
-        </form>
-      </section>
+            <label for="course">Course name</label>
+            <input id="course" required maxlength="100">
+
+            <button id="save" type="submit">Add student</button>
+          </form>
+          <p id="student-status" class="status" role="status" hidden></p>
+        </section>
+
+        <section class="page-view" id="face-attendance" hidden>
+          <div class="view-heading">
+            <p class="eyebrow">ATTENDANCE</p>
+            <h1>Face attendance</h1>
+            <p>Select a student, then capture their face to mark attendance.</p>
+          </div>
+          <video id="camera" autoplay muted playsinline hidden></video>
+          <div class="actions">
+            <button id="start" type="button">Start camera</button>
+          </div>
+          <label for="student-select">Student</label>
+          <select id="student-select" required>
+            <option value="">Select a student</option>
+          </select>
+          <div class="actions">
+            <button id="check-in" type="button" disabled>Capture &amp; mark present</button>
+          </div>
+          <p class="hint">Get the student’s permission and verify their identity during their first capture. It registers their face and marks them present; future captures reject faces matching another enrolled student.</p>
+          <p id="status" class="status" role="status">Select a student and start the camera when you’re ready.</p>
+        </section>
+
+        <section class="page-view directory" id="students" hidden>
+          <div class="directory-heading">
+            <div>
+              <h2>Students</h2>
+              <p>Student details and attendance for the selected date.</p>
+            </div>
+            <div class="search-control">
+              <label for="search">Search students</label>
+              <input id="search" type="search" placeholder="Search by name, ID, or course">
+            </div>
+          </div>
+          <p id="count" class="directory-count"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Fellowship ID</th>
+                  <th scope="col">Course</th>
+                  <th scope="col">Face profile</th>
+                  <th scope="col">Attendance</th>
+                  <th scope="col">Check-in time</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
-
-    <p id="status" class="status" role="status">Start the camera when you’re ready.</p>
-
-    <section>
-      <h2>Attendance register</h2>
-      <label for="date">Attendance date</label>
-      <input id="date" type="date">
-      <p id="count"></p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Student</th>
-              <th scope="col">Fellowship ID</th>
-              <th scope="col">Attendance</th>
-              <th scope="col">Check-in time</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+  </div>
 
   <script>
+    const demoSessionKey = 'aarohan-demo-session';
+    const demoSession = JSON.parse(sessionStorage.getItem(demoSessionKey) || 'null');
+    if (!demoSession) {
+      window.location.replace('login.html');
+    } else {
     const get = id => document.getElementById(id);
     const camera = get('camera');
     const dateInput = get('date');
+    const studentSelect = get('student-select');
     const status = get('status');
+    get('account-label').textContent =
+      `${demoSession.username} · ${demoSession.role}`;
     const storageKey = 'aarohan-attendance-v1';
     const zone = 'Asia/Kolkata';
     const weights = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+    function showView(viewId) {
+      const activeView = get(viewId);
+      if (!activeView?.classList.contains('page-view')) return;
+
+      document.querySelectorAll('.page-view').forEach(view => {
+        view.hidden = view !== activeView;
+      });
+      document.querySelectorAll('.sidebar-nav [data-view]').forEach(link => {
+        if (link.dataset.view === viewId) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    get('sign-out').addEventListener('click', event => {
+      event.preventDefault();
+      sessionStorage.removeItem(demoSessionKey);
+      window.location.assign('login.html');
+    });
+    const rosterNames = [
+      'D. Motya Raju',
+      'V. Bharath Kumar',
+      'Ch. Paul Prasad',
+      'G. Yogeswara Murthy',
+      'S. Priyanka',
+      'M. Amrutha',
+      'S. Sravani',
+      'G. Sai Varshini',
+      'S. Chandra Sri Jasmin',
+      'B. Jashuva',
+      'B. Karishma',
+      'K. Sanghavi',
+      'B. Charan',
+      'D. John Babu',
+      'R. Anantha Kalyan',
+      'D. Vidya Sagar',
+      'J. Sruthi',
+      'G. Madhuri',
+      'P. Meghana',
+      'K. Ramalakshmi',
+      'B. Gayathri'
+    ];
 
     let stream = null;
     let modelLoad = null;
@@ -84,10 +218,34 @@
     }
 
     function readData() {
-      return JSON.parse(localStorage.getItem(storageKey)) ?? {
+      const data = JSON.parse(localStorage.getItem(storageKey)) ?? {
         students: [],
         records: []
       };
+
+      for (const student of data.students) {
+        if (student.fellowshipId === undefined) {
+          student.fellowshipId = student.id.startsWith('roster-') ? '' : student.id;
+        }
+        if (student.course === undefined) student.course = '';
+      }
+
+      rosterNames.forEach((name, index) => {
+        const alreadyAdded = data.students.some(
+          student => student.name.trim().toLowerCase() === name.toLowerCase()
+        );
+        if (!alreadyAdded) {
+          data.students.push({
+            id: `roster-${String(index + 1).padStart(3, '0')}`,
+            name,
+            fellowshipId: '',
+            course: '',
+            descriptor: null
+          });
+        }
+      });
+
+      return data;
     }
 
     async function updateData(change) {
@@ -114,18 +272,45 @@
           .map(record => [record.id, record.time])
       );
 
-      get('count').textContent =
-        `${selected.size} of ${students.length} students checked in`;
+      const presentCount = students.filter(student => selected.has(student.id)).length;
+      get('total-count').textContent = String(students.length);
+      get('present-count').textContent = String(presentCount);
+      get('absent-count').textContent = String(students.length - presentCount);
 
+      const selectedStudentId = studentSelect.value;
+      studentSelect.replaceChildren(new Option('Select a student', ''));
+      for (const student of students) {
+        const label = student.fellowshipId
+          ? `${student.name} (${student.fellowshipId})`
+          : student.name;
+        studentSelect.add(new Option(label, student.id));
+      }
+      studentSelect.value = students.some(student => student.id === selectedStudentId)
+        ? selectedStudentId
+        : '';
+
+      const query = get('search').value.trim().toLowerCase();
+      const filteredStudents = students.filter(student =>
+        student.name.toLowerCase().includes(query) ||
+        (student.fellowshipId || '').toLowerCase().includes(query) ||
+        (student.course || '').toLowerCase().includes(query)
+      );
+      get('count').textContent = `${filteredStudents.length} of ${students.length} students`;
       const rows = get('rows');
       rows.replaceChildren();
 
-      for (const student of students) {
+      for (const student of filteredStudents) {
         const time = selected.get(student.id);
         const row = rows.insertRow();
         row.insertCell().textContent = student.name;
-        row.insertCell().textContent = student.id;
-        row.insertCell().textContent = time ? 'Present' : 'No check-in';
+        row.insertCell().textContent = student.fellowshipId || '—';
+        row.insertCell().textContent = student.course || '—';
+        row.insertCell().textContent = student.descriptor ? 'Enrolled' : 'Not enrolled';
+        const attendanceCell = row.insertCell();
+        const badge = document.createElement('span');
+        badge.className = time ? 'badge present' : 'badge absent';
+        badge.textContent = time ? 'Present' : 'Absent';
+        attendanceCell.append(badge);
         row.insertCell().textContent = time
           ? new Date(time).toLocaleTimeString('en-IN', {
               timeZone: zone, hour: 'numeric', minute: '2-digit'
@@ -133,29 +318,39 @@
           : '—';
       }
 
-      if (!students.length) {
+      if (!filteredStudents.length) {
         const cell = rows.insertRow().insertCell();
-        cell.colSpan = 4;
-        cell.textContent = 'No students enrolled yet.';
+        cell.colSpan = 6;
+        cell.textContent = 'No students match this search.';
       }
+
+      updateControls();
     }
 
     function updateControls() {
+      const student = readData().students.find(item => item.id === studentSelect.value);
       get('start').disabled = busy;
       get('start').textContent = stream ? 'Stop camera' : 'Start camera';
-      get('save').disabled = busy || !stream;
-      get('check-in').disabled = busy || !stream;
+      get('save').disabled = busy;
+      get('check-in').disabled = busy || !stream || !student;
+      get('check-in').textContent = student && !student.descriptor
+        ? 'Register face & mark present'
+        : 'Capture & mark present';
     }
 
-    async function run(action) {
+    async function run(action, feedback = status) {
       if (busy) return;
       busy = true;
       updateControls();
 
       try {
-        status.textContent = await action();
+        feedback.hidden = false;
+        feedback.textContent = await action();
+        feedback.classList.remove('error');
       } catch (error) {
-        status.textContent = error.message;
+        feedback.hidden = false;
+        feedback.textContent = error.message;
+        feedback.classList.add('error');
       } finally {
         busy = false;
         updateControls();
@@ -166,8 +361,16 @@
       stream?.getTracks().forEach(track => track.stop());
       stream = null;
       camera.srcObject = null;
+      camera.hidden = true;
       updateControls();
     }
+
+    window.addEventListener('hashchange', () => {
+      const viewId = window.location.hash.slice(1) || 'dashboard';
+      showView(viewId);
+      if (viewId !== 'face-attendance' && stream) stopCamera();
+    });
+    showView(window.location.hash.slice(1) || 'dashboard');
 
     get('start').addEventListener('click', () => run(async () => {
       if (stream) {
@@ -184,6 +387,7 @@
           video: { facingMode: 'user' },
           audio: false
         });
+        camera.hidden = false;
         camera.srcObject = stream;
         await camera.play();
       } catch {
@@ -249,55 +453,94 @@
       run(async () => {
         const name = get('name').value.trim();
         const id = get('fellowship-id').value.trim();
-        if (!name || !id) {
-          throw new Error('Enter the student name and fellowship ID.');
+        const course = get('course').value.trim();
+        if (!name || !id || !course) {
+          throw new Error('Enter the student’s name, fellowship ID, and course name.');
         }
 
-        const descriptor = Array.from(await captureFace());
         const message = await updateData(({ students }) => {
-          if (students.some(student => student.id.toLowerCase() === id.toLowerCase())) {
+          const existingStudent = students.find(
+            student => student.name.trim().toLowerCase() === name.toLowerCase()
+          );
+          if (students.some(student =>
+            student.id.toLowerCase() === id.toLowerCase() ||
+            (student.fellowshipId && student.fellowshipId.toLowerCase() === id.toLowerCase())
+          ) && (!existingStudent || existingStudent.id.toLowerCase() !== id.toLowerCase())) {
             throw new Error('This fellowship ID is already enrolled.');
           }
-          if (students.some(student => faceapi.euclideanDistance(descriptor, student.descriptor) < 0.45)) {
-            throw new Error('This face resembles an enrolled student. Check the register first.');
+
+          if (existingStudent) {
+            existingStudent.fellowshipId = id;
+            existingStudent.course = course;
+            return `${name}’s details updated.`;
           }
-          students.push({ name, id, descriptor });
-          return `${name} enrolled.`;
+
+          students.push({ name, id, fellowshipId: id, course, descriptor: null });
+          return `${name} added. Register their face in Face Attendance.`;
         });
 
         event.target.reset();
         render();
         return message;
-      });
+      }, get('student-status'));
     });
 
     get('check-in').addEventListener('click', () => run(async () => {
-      if (!readData().students.length) {
-        throw new Error('Enroll a student before taking attendance.');
+      const studentId = studentSelect.value;
+      const initialData = readData();
+      const selectedStudent = initialData.students.find(student => student.id === studentId);
+      if (!selectedStudent) {
+        throw new Error('Select a student before taking attendance.');
       }
-
       const now = new Date();
       const day = dateKey(now);
+      if (initialData.records.some(record => record.id === studentId && record.day === day)) {
+        throw new Error(`${selectedStudent.name} is already marked present today.`);
+      }
+
       const descriptor = await captureFace();
+      let faceRegistered = false;
 
       const message = await updateData(({ students, records }) => {
-        const matches = students.map(student => ({
-          student,
-          distance: faceapi.euclideanDistance(descriptor, student.descriptor)
-        })).sort((a, b) => a.distance - b.distance);
+        const student = students.find(item => item.id === studentId);
+        if (!student) {
+          throw new Error('That student is no longer in the directory. Refresh and try again.');
+        }
 
+        const matches = students
+          .filter(candidate => candidate.descriptor)
+          .map(candidate => ({
+            student: candidate,
+            distance: faceapi.euclideanDistance(descriptor, candidate.descriptor)
+          }))
+          .sort((a, b) => a.distance - b.distance);
         const [best, next] = matches;
-        if (!best || best.distance >= 0.48 || (next && next.distance - best.distance < 0.06)) {
-          throw new Error('No clear match. Adjust the lighting and try again.');
+
+        if (student.descriptor) {
+          if (!best || best.distance >= 0.48) {
+            throw new Error('Face not recognized. Check the lighting and try again.');
+          }
+          if (best.student.id !== studentId) {
+            throw new Error(`This face matches ${best.student.name}, not ${student.name}. Attendance was not marked.`);
+          }
+          if (next && next.distance - best.distance < 0.06) {
+            throw new Error('The face match is unclear. Ask one student to face the camera and try again.');
+          }
+        } else {
+          if (best && best.distance < 0.48) {
+            throw new Error(`This face matches ${best.student.name}, not ${student.name}. Attendance was not marked.`);
+          }
+          student.descriptor = Array.from(descriptor);
+          faceRegistered = true;
         }
 
-        const { id, name } = best.student;
-        if (records.some(record => record.id === id && record.day === day)) {
-          return `${name} is already marked present today.`;
+        if (records.some(record => record.id === studentId && record.day === day)) {
+          throw new Error(`${student.name} is already marked present today.`);
         }
-
-        records.push({ id, day, time: now.toISOString() });
-        return `${name} (${id}) marked present.`;
+        records.push({ id: studentId, day, time: now.toISOString() });
+        return faceRegistered
+          ? `${student.name}’s face registered and attendance marked present.`
+          : `${student.name} marked present.`;
       });
 
       dateInput.value = day;
@@ -306,6 +549,8 @@
     }));
 
     dateInput.addEventListener('change', render);
+    studentSelect.addEventListener('change', updateControls);
+    get('search').addEventListener('input', render);
     window.addEventListener('storage', event => {
       if (event.key === storageKey || event.key === null) render();
     });
@@ -316,6 +561,7 @@
     } catch {
       status.textContent = 'Attendance storage is unavailable in this browser.';
       get('start').disabled = true;
+    }
     }
   </script>
 </body>
