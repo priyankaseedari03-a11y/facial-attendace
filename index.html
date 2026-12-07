@@ -412,11 +412,6 @@
         throw new Error('The face recognition library could not load. Check your internet connection and reload.');
       }
 
-      const frame = document.createElement('canvas');
-      frame.width = camera.videoWidth;
-      frame.height = camera.videoHeight;
-      frame.getContext('2d').drawImage(camera, 0, 0);
-
       if (!modelLoad) {
         status.textContent = 'Loading face recognition models…';
         modelLoad = Promise.all([
@@ -430,6 +425,13 @@
       }
 
       await modelLoad;
+      if (!stream || camera.readyState < 2) {
+        throw new Error('Wait for the camera preview and try again.');
+      }
+      const frame = document.createElement('canvas');
+      frame.width = camera.videoWidth;
+      frame.height = camera.videoHeight;
+      frame.getContext('2d').drawImage(camera, 0, 0);
       status.textContent = 'Checking captured face…';
 
       const faces = await faceapi
@@ -438,13 +440,30 @@
         .withFaceDescriptors();
 
       if (!faces.length) {
-        throw new Error('No face detected. Look at the camera in good light.');
+        throw new Error('Face is not clearly visible. Look straight at the camera in good light and try again.');
       }
       if (faces.length > 1) {
         throw new Error('Multiple faces detected. Capture one student at a time.');
       }
 
-      return faces[0].descriptor;
+      const { detection, landmarks, descriptor } = faces[0];
+      const { x, y, width, height } = detection.box;
+      const minimumSize = Math.min(frame.width, frame.height) * 0.22;
+      if (detection.score < 0.65 || width < minimumSize || height < minimumSize ||
+          x < 4 || y < 4 || x + width > frame.width - 4 || y + height > frame.height - 4) {
+        throw new Error('Face is not clearly visible. Move closer, keep your whole face in view, and use good lighting.');
+      }
+
+      const averageX = points => points.reduce((sum, point) => sum + point.x, 0) / points.length;
+      const leftEye = averageX(landmarks.getLeftEye());
+      const rightEye = averageX(landmarks.getRightEye());
+      const noseTip = landmarks.getNose()[3].x;
+      const eyeSpan = Math.abs(rightEye - leftEye);
+      if (eyeSpan < width * 0.2 || Math.abs(noseTip - (leftEye + rightEye) / 2) > eyeSpan * 0.3) {
+        throw new Error('Face is not clearly visible. Look straight at the camera and try again.');
+      }
+
+      return descriptor;
     }
 
     get('enroll').addEventListener('submit', event => {
@@ -487,19 +506,13 @@
 
     get('check-in').addEventListener('click', () => run(async () => {
       const studentId = studentSelect.value;
-      const initialData = readData();
-      const selectedStudent = initialData.students.find(student => student.id === studentId);
-      if (!selectedStudent) {
+      if (!studentId) {
         throw new Error('Select a student before taking attendance.');
-      }
-      const now = new Date();
-      const day = dateKey(now);
-      if (initialData.records.some(record => record.id === studentId && record.day === day)) {
-        throw new Error(`${selectedStudent.name} is already marked present today.`);
       }
 
       const descriptor = await captureFace();
-      let faceRegistered = false;
+      const now = new Date();
+      const day = dateKey(now);
 
       const message = await updateData(({ students, records }) => {
         const student = students.find(item => item.id === studentId);
@@ -516,7 +529,8 @@
           .sort((a, b) => a.distance - b.distance);
         const [best, next] = matches;
 
-        if (student.descriptor) {
+        const faceRegistered = !student.descriptor;
+        if (!faceRegistered) {
           if (!best || best.distance >= 0.48) {
             throw new Error('Face not recognized. Check the lighting and try again.');
           }
@@ -531,13 +545,14 @@
             throw new Error(`This face matches ${best.student.name}, not ${student.name}. Attendance was not marked.`);
           }
           student.descriptor = Array.from(descriptor);
-          faceRegistered = true;
         }
 
-        if (records.some(record => record.id === studentId && record.day === day)) {
-          throw new Error(`${student.name} is already marked present today.`);
+        const existing = records.find(record => record.id === studentId && record.day === day);
+        if (!existing) {
+          records.push({ id: studentId, day, time: now.toISOString() });
+        } else if (!Number.isFinite(Date.parse(existing.time))) {
+          existing.time = now.toISOString();
         }
-        records.push({ id: studentId, day, time: now.toISOString() });
         return faceRegistered
           ? `${student.name}’s face registered and attendance marked present.`
           : `${student.name} marked present.`;
