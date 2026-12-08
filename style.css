@@ -208,19 +208,105 @@ section {
 
 section[id] { scroll-margin-top: 1rem; }
 
-video {
+#camera-preview {
+  position: relative;
+  max-width: 42rem;
+  margin-top: .8rem;
+  overflow: hidden;
+  border-radius: .65rem;
+  background: var(--green-dark);
+}
+
+#camera {
   display: block;
   width: 100%;
-  max-width: 42rem;
   aspect-ratio: 16 / 9;
   object-fit: contain;
   transform: scaleX(-1);
-  border-radius: .65rem;
-  background: var(--green-dark);
-  margin-top: .8rem;
 }
 
-video[hidden] { display: none; }
+#face-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#scan-landmarks {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(-1);
+  background: var(--green-dark);
+}
+
+.scan-guide {
+  position: absolute;
+  inset: 10% max(12%, calc(50% - 8rem));
+  overflow: hidden;
+  border: 2px solid #42d9ff;
+  border-radius: .65rem;
+  box-shadow: 0 0 .8rem #00aaff, 0 0 0 30rem rgb(0 14 31 / 35%);
+}
+
+.scan-guide::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: #a8f5ff;
+  box-shadow: 0 0 .75rem .15rem #00aaff;
+  animation: face-scan 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes face-scan {
+  from { top: 4%; }
+  to { top: 96%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-guide::after { animation: none; top: 50%; }
+}
+
+.face-attendance-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.face-attendance-image {
+  aspect-ratio: 620 / 508;
+  overflow: hidden;
+  border-radius: .65rem;
+}
+
+.face-attendance-image img {
+  display: block;
+  /* Show the 620px-wide region starting 480px into the original image. */
+  width: calc(100% * 1200 / 620);
+  margin-left: calc(-100% * 480 / 620);
+  max-width: none;
+  height: auto;
+}
+
+#captured-photo {
+  max-width: 26rem;
+  margin: 1rem 0 0;
+}
+
+#photo-frame {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: .65rem;
+  transform: scaleX(-1);
+}
+
+#photo-caption {
+  margin-top: .5rem;
+  font-weight: 650;
+}
 
 .actions {
   display: flex;
@@ -346,6 +432,7 @@ td { overflow-wrap: anywhere; }
 }
 
 @media (max-width: 44rem) {
+  .face-attendance-layout { grid-template-columns: minmax(0, 1fr); }
   .grid,
   .stats { grid-template-columns: 1fr; }
   .dashboard-heading,
